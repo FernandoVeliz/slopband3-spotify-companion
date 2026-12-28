@@ -1,0 +1,23 @@
+# Local configuration and credentials (never commit)
+config.json
+tokens.json
+gdrive_tokens.json
+.env
+*.local.json
+
+# Local runtime caches and data
+rv_cache.json
+gdrive_cache.json
+*.tmp
+*.part
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,11 @@
+{
+  "spotify_client_id": "",
+  "band3_url": "http://127.0.0.1:21070",
+  "port": 21075,
+  "gdrive_enabled": false,
+  "gdrive_api_key": "",
+  "gdrive_folder_id": "",
+  "gdrive_oauth_client_id": "",
+  "gdrive_oauth_client_secret": "",
+  "content_import_dir": "..\\songs"
+}

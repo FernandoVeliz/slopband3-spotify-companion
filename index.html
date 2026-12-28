@@ -1,0 +1,2163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>slopband3 · Spotify + RhythmVerse</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161920;
+    --panel-2: #1d212b;
+    --border: #2a303f;
+    --text: #eef1f7;
+    --muted: #98a2b3;
+    --accent: #1db954;
+    --accent-2: #3b82f6;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+    --radius: 10px;
+    --tier-icons: url("icons/tier_icons_white.png");
+    --diff-rings: url("icons/difficulty_rings.png");
+  }
+  body.icon-style-blue { --tier-icons: url("icons/tier_icons_blue.png"); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: #60a5fa; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .app { display: grid; grid-template-rows: 58px 1fr; height: 100vh; }
+  header {
+    display: flex; align-items: center; gap: 12px; padding: 0 18px;
+    background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill .ind { width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+  .pill.ok .ind { background: var(--accent); }
+  .pill.ok { color: var(--text); }
+
+  .btn {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 6px; transition: background .12s, border-color .12s;
+  }
+  .btn:hover:not(:disabled) { background: #262c3a; border-color: #3a4256; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--accent); color: #09130c; border-color: transparent; font-weight: 600; }
+  .btn.primary:hover:not(:disabled) { background: #22d060; }
+  .btn.blue { background: var(--accent-2); color: #fff; border-color: transparent; }
+  .btn.blue:hover:not(:disabled) { background: #2563eb; }
+  .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+  .btn.in-game {
+    background: rgba(139, 92, 246, .16);
+    color: #c4b5fd;
+    border-color: rgba(139, 92, 246, .45);
+  }
+  .btn.in-game:hover:not(:disabled) {
+    background: rgba(139, 92, 246, .28);
+    border-color: rgba(139, 92, 246, .7);
+    color: #ddd6fe;
+  }
+  .btn.gdrive {
+    background: rgba(245, 158, 11, .16);
+    color: #fcd34d;
+    border-color: rgba(245, 158, 11, .45);
+  }
+  .btn.gdrive:hover:not(:disabled) {
+    background: rgba(245, 158, 11, .28);
+    border-color: rgba(245, 158, 11, .7);
+    color: #fde68a;
+  }
+  .btn.rvdl {
+    background: rgba(56, 189, 248, .15);
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, .45);
+  }
+  .btn.rvdl:hover:not(:disabled) {
+    background: rgba(56, 189, 248, .26);
+    border-color: rgba(56, 189, 248, .7);
+    color: #bae6fd;
+  }
+  .btn.danger { background: rgba(239,68,68,.15); color: #fca5a5; border-color: rgba(239,68,68,.35); }
+
+  .main { display: grid; grid-template-columns: 260px 1fr; overflow: hidden; }
+  aside {
+    background: var(--panel); border-right: 1px solid var(--border);
+    overflow-y: auto; padding: 12px 10px;
+  }
+  .nav-group-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); padding: 10px 10px 6px;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    background: transparent; border: none; padding: 8px 10px; border-radius: 8px;
+    cursor: pointer; color: var(--text); font-size: 13px;
+  }
+  .nav-item:hover { background: var(--panel-2); }
+  .nav-item.active { background: #232a38; font-weight: 600; }
+  .nav-item img { width: 28px; height: 28px; border-radius: 5px; object-fit: cover; flex-shrink: 0; background: #232836; }
+  .nav-item .meta { min-width: 0; flex: 1; }
+  .nav-item .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-item .sub { font-size: 11px; color: var(--muted); }
+
+  .content { display: flex; flex-direction: column; overflow: hidden; padding: 0; min-height: 0; }
+  .content-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 20px 24px 16px; }
+  .view-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .view-header h1 { margin: 0; font-size: 22px; font-weight: 700; }
+  .view-sub { color: var(--muted); font-size: 13px; }
+
+  .toolbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--border);
+    padding: 10px 12px; border-radius: var(--radius); margin-bottom: 12px;
+  }
+  .input {
+    background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 10px; border-radius: 7px; outline: none;
+  }
+  .input:focus { border-color: var(--accent-2); }
+  .chip {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .chip.active { background: #243047; border-color: var(--accent-2); color: #dbeafe; font-weight: 600; }
+  .chip.rv-platform-toggle { display: inline-flex; align-items: center; gap: 6px; user-select: none; }
+  .chip.rv-platform-toggle input { accent-color: var(--accent-2); width: 14px; height: 14px; margin: 0; cursor: pointer; }
+
+  .progress-wrap {
+    margin-bottom: 12px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px; display: none;
+  }
+  .progress-wrap.show { display: block; }
+  .progress-bar { height: 6px; border-radius: 999px; background: var(--panel-2); overflow: hidden; margin-top: 6px; }
+  .progress-bar > div { height: 100%; background: var(--accent); width: 0%; transition: width .2s; }
+
+  .banner {
+    padding: 11px 14px; border-radius: var(--radius); margin-bottom: 14px; font-size: 13px;
+    border: 1px solid var(--border); background: var(--panel);
+  }
+  .banner.warn { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.35); color: #fde68a; }
+  .banner.err { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); color: #fecaca; }
+  .banner.ok { background: rgba(29,185,84,.12); border-color: rgba(29,185,84,.35); color: #bbf7d0; }
+
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .track {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 12px; transition: border-color .12s;
+  }
+  .track:hover { border-color: #363f54; }
+  .track-row { display: grid; grid-template-columns: 44px minmax(180px, 1.4fr) minmax(160px, 1fr) 288px; gap: 12px; align-items: center; }
+  @media (max-width: 1040px) {
+    .track-row { grid-template-columns: 44px minmax(150px, 1.4fr) minmax(140px, 1fr) auto; }
+  }
+  .track img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #232836; }
+  .t-title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .t-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    border: 1px solid transparent;
+  }
+  .badge.inlib { background: rgba(29,185,84,.16); color: #86efac; border-color: rgba(29,185,84,.35); }
+  .badge.dl { background: rgba(59,130,246,.16); color: #93c5fd; border-color: rgba(59,130,246,.35); }
+  .badge.ext { background: rgba(245,158,11,.15); color: #fcd34d; border-color: rgba(245,158,11,.35); }
+  .badge.none { background: var(--panel-2); color: var(--muted); border-color: var(--border); }
+  .badge.checking { background: rgba(139,92,246,.16); color: #c4b5fd; border-color: rgba(139,92,246,.35); }
+  .badge.plat-xbox360 { background: rgba(29,185,84,.12); color: #86efac; border-color: rgba(29,185,84,.3); }
+  .badge.plat-clonehero { background: rgba(139,92,246,.16); color: #c4b5fd; border-color: rgba(139,92,246,.35); }
+  .badge.plat-wii, .badge.plat-ps3 { background: rgba(239,68,68,.13); color: #fca5a5; border-color: rgba(239,68,68,.32); }
+  .badge.plat-archive { background: var(--panel-2); color: var(--muted); border-color: var(--border); }
+  .t-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+  .rv-hidden-note { margin-top: 8px; color: var(--muted); font-size: 12px; }
+
+  .tiers { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 5px; }
+  .tier {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 5px;
+    background: #232836; color: #e2e8f0; border: 1px solid #3b465e;
+    line-height: 1;
+  }
+  .tier-ico {
+    width: 18px; height: 18px; flex-shrink: 0; display: inline-block;
+    background-image: var(--tier-icons);
+    background-repeat: no-repeat;
+    background-size: 162px 18px;
+  }
+  .tier-ico.ico-band { background-position: 0 0; }
+  .tier-ico.ico-guitar { background-position: -18px 0; }
+  .tier-ico.ico-bass { background-position: -36px 0; }
+  .tier-ico.ico-drum { background-position: -54px 0; }
+  .tier-ico.ico-vocals { background-position: -72px 0; }
+  .tier-ico.ico-keys { background-position: -90px 0; }
+  .tier-ico.ico-real_guitar { background-position: -108px 0; }
+  .tier-ico.ico-real_bass { background-position: -126px 0; }
+  .tier-ico.ico-real_keys { background-position: -144px 0; }
+  .tier-rings { display: none; align-items: center; gap: 1px; flex-shrink: 0; }
+  .diff-ring {
+    width: 9px; height: 9px; flex-shrink: 0; display: inline-block;
+    background-image: var(--diff-rings);
+    background-repeat: no-repeat;
+    background-size: 27px 9px;
+  }
+  .diff-ring.off { background-position: 0 0; }
+  .diff-ring.on { background-position: -9px 0; }
+  .diff-ring.devil { background-position: -18px 0; }
+  body.diff-rings .tier .tier-rings { display: inline-flex; }
+  body.diff-rings .tier .tier-rings + .tier-val { display: none; }
+  .tier .tier-val { font-variant-numeric: tabular-nums; }
+  .tier.missing {
+    background: #171a22; color: #525b70; border-color: #242936; opacity: .55;
+  }
+  .tier.missing .tier-ico { filter: grayscale(1); }
+  .tier.missing .tier-val { font-weight: 500; }
+  .btn.downloaded {
+    background: rgba(29,185,84,.16); color: #86efac; border-color: rgba(29,185,84,.38);
+    opacity: 1; cursor: default;
+  }
+  .btn.downloading {
+    background: rgba(59,130,246,.16); color: #93c5fd; border-color: rgba(59,130,246,.35);
+    opacity: 1; cursor: default;
+  }
+  .alt-list {
+    margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .alt-header {
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .04em;
+  }
+  .alt-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    padding: 8px 10px; border-radius: 7px; font-size: 12px;
+  }
+  .alt-item.is-owned { border-color: rgba(29,185,84,.35); }
+
+  .albums-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+  .album-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px; cursor: pointer; text-align: left; transition: border-color .12s, transform .12s;
+  }
+  .album-card:hover { border-color: var(--accent-2); transform: translateY(-1px); }
+  .album-card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; border-radius: 7px; background: #232836; margin-bottom: 8px; }
+  .album-card .aname { font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .album-card .aartist { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .empty {
+    text-align: center; padding: 48px 20px; color: var(--muted);
+    background: var(--panel); border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+
+  /* Modal & Drawer */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    width: min(520px, 100%); background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 20px;
+  }
+  .modal h2 { margin: 0 0 12px; font-size: 18px; }
+  .modal.settings-modal {
+    width: min(640px, 100%); max-height: calc(100vh - 32px);
+    padding: 0; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .settings-head {
+    flex-shrink: 0; padding: 18px 20px 14px; border-bottom: 1px solid var(--border);
+  }
+  .settings-head h2 { margin: 0; }
+  .settings-scroll {
+    overflow-y: auto; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .settings-section {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .settings-section h3 {
+    margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em;
+    text-transform: uppercase; color: var(--text);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .settings-section-desc {
+    margin: 5px 0 12px; font-size: 12px; line-height: 1.45; color: var(--muted);
+  }
+  .settings-section .field:last-child { margin-bottom: 0; }
+  .settings-section-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 12px; margin-bottom: 10px;
+  }
+  .settings-section-top .settings-section-desc { margin-bottom: 0; }
+  .settings-tag {
+    font-size: 10px; font-weight: 600; text-transform: none; letter-spacing: 0;
+    color: #fcd34d; background: rgba(245,158,11,.14);
+    border: 1px solid rgba(245,158,11,.35); border-radius: 999px; padding: 2px 7px;
+  }
+  .settings-enable {
+    display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+    color: var(--muted); cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .settings-enable input { accent-color: var(--accent-2); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+  .settings-data-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-top: 10px;
+  }
+  .settings-footer {
+    flex-shrink: 0; padding: 12px 20px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px; background: var(--panel);
+  }
+  .icon-style-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 560px) { .icon-style-grid { grid-template-columns: 1fr; } }
+  .icon-style-option { position: relative; display: block; cursor: pointer; }
+  .icon-style-option input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  .icon-style-card {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--panel); transition: border-color .12s, background .12s, box-shadow .12s;
+  }
+  .icon-style-option:hover .icon-style-card { border-color: #3a4256; }
+  .icon-style-option input:checked + .icon-style-card {
+    border-color: var(--accent-2); background: #1a2232;
+    box-shadow: 0 0 0 1px var(--accent-2), 0 0 0 3px rgba(59,130,246,.14);
+  }
+  .icon-style-option input:focus-visible + .icon-style-card {
+    outline: 2px solid var(--accent-2); outline-offset: 2px;
+  }
+  .icon-style-preview {
+    width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 3px;
+    padding: 6px; border-radius: 6px; background: #11141b;
+    border: 1px solid var(--border);
+  }
+  .icon-style-preview.white { --tier-icons: url("icons/tier_icons_white.png"); }
+  .icon-style-preview.blue { --tier-icons: url("icons/tier_icons_blue.png"); }
+  .icon-style-meta { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .icon-style-meta strong { font-size: 12px; }
+  .icon-style-meta small { font-size: 11px; color: var(--muted); line-height: 1.35; }
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  .field .input { width: 100%; }
+  .row { display: flex; gap: 8px; align-items: center; }
+
+  .drawer {
+    position: fixed; top: 58px; right: 0; bottom: 0; width: min(380px, 100vw);
+    background: var(--panel); border-left: 1px solid var(--border);
+    transform: translateX(100%); transition: transform .18s ease; z-index: 40;
+    display: flex; flex-direction: column;
+  }
+  .drawer.show { transform: translateX(0); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .drawer-body { overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .dl-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .pagination {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    flex-shrink: 0; margin: 0; padding: 10px 16px;
+    background: var(--panel); border-top: 1px solid var(--border);
+  }
+  .pagination:empty { display: none; }
+  .btn.page-scanned {
+    background: rgba(29, 185, 84, .14);
+    color: #86efac;
+    border-color: rgba(29, 185, 84, .42);
+  }
+  .btn.page-scanned:hover:not(:disabled) {
+    background: rgba(29, 185, 84, .24);
+    border-color: rgba(29, 185, 84, .65);
+    color: #bbf7d0;
+  }
+  .btn.page-active {
+    background: var(--accent-2); color: #fff; border-color: transparent; font-weight: 700;
+  }
+  .page-ellipsis { color: var(--muted); padding: 0 4px; font-size: 12px; user-select: none; }
+  .page-jump {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: 8px;
+    padding-left: 10px; border-left: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .page-jump input { width: 64px; padding: 4px 7px; font-size: 12px; text-align: center; }
+  .preview-bar {
+    flex-shrink: 0;
+    display: none; align-items: center; gap: 10px; padding: 8px 16px;
+    background: rgba(15, 17, 21, .98); border-top: 1px solid var(--border);
+  }
+  .preview-bar.show { display: flex; }
+  .preview-bar iframe { flex: 1; height: 80px; border: 0; border-radius: 12px; background: #000; }
+  .btn.previewing { border-color: var(--accent); color: #86efac; }
+  .dl-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+    background: var(--accent-2); color: #fff; font-size: 11px; font-weight: 700;
+    font-variant-numeric: tabular-nums; line-height: 1;
+  }
+  .dl-badge:empty { display: none; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span> slopband3 · Spotify</div>
+    <span id="band3Pill" class="pill"><span class="ind"></span> band3 offline</span>
+    <span id="spPill" class="pill"><span class="ind"></span> Spotify disconnected</span>
+    <div class="spacer"></div>
+    <button id="downloadsBtn" class="btn sm">Downloads <span id="dlCount" class="dl-badge"></span></button>
+    <button id="settingsBtn" class="btn sm">Settings</button>
+    <button id="authBtn" class="btn primary sm">Connect Spotify</button>
+  </header>
+
+  <div class="main">
+    <aside>
+      <div class="nav-group-label">Library</div>
+      <button class="nav-item" data-view="saved"><div class="meta"><div class="name">Liked Songs</div></div></button>
+      <button class="nav-item" data-view="top"><div class="meta"><div class="name">Top Tracks</div></div></button>
+      <button class="nav-item" data-view="recent"><div class="meta"><div class="name">Recently Played</div></div></button>
+      <button class="nav-item" data-view="albums"><div class="meta"><div class="name">Saved Albums</div></div></button>
+      <button class="nav-item" data-view="rvsearch"><div class="meta"><div class="name">RhythmVerse Search</div></div></button>
+      <div class="nav-group-label">Playlists</div>
+      <div id="playlistNav"></div>
+    </aside>
+
+    <div class="content">
+      <div class="content-scroll">
+        <div id="alertArea"></div>
+        <div class="view-header">
+          <div>
+            <h1 id="viewTitle">Welcome</h1>
+            <div id="viewSub" class="view-sub">Connect your Spotify account to browse your songs and check RhythmVerse charts.</div>
+          </div>
+          <div class="spacer"></div>
+          <select id="topRange" class="input" style="display:none">
+            <option value="short_term">Last 4 weeks</option>
+            <option value="medium_term" selected>Last 6 months</option>
+            <option value="long_term">All time</option>
+          </select>
+          <button id="recheckBtn" class="btn" style="display:none">Re-check Scanned</button>
+          <button id="scanBtn" class="btn blue" style="display:none">Scan New Songs</button>
+          <button id="stopScanBtn" class="btn danger" style="display:none">Stop Scan</button>
+        </div>
+
+        <div id="searchBar" class="toolbar" style="display:none">
+          <input id="rvQuery" class="input" style="flex:1;min-width:220px" placeholder="Search RhythmVerse by song title or artist..." />
+          <button id="rvSearchBtn" class="btn primary">Search</button>
+          <label class="chip rv-platform-toggle" title="Show or hide Clone Hero, Wii, and PS3 uploads. Archive entries stay visible and are checked on download.">
+            <input id="rvShowOther" type="checkbox" checked /> Show other platforms (Clone Hero / Wii / PS3)
+          </label>
+        </div>
+
+        <div id="filterBar" class="toolbar" style="display:none">
+          <input id="localFilter" class="input" style="width:220px" placeholder="Filter tracks..." />
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="found">Has Chart</button>
+          <button class="chip" data-filter="inlib">In Library</button>
+          <button class="chip" data-filter="unchecked">Unchecked</button>
+          <button class="chip" data-filter="none">No Chart</button>
+          <label class="chip rv-platform-toggle" title="Show or hide charts from other platforms (Clone Hero / Wii / PS3). Generic archives stay visible and are checked on download.">
+            <input id="libShowOther" type="checkbox" checked /> Show other platforms
+          </label>
+        </div>
+
+        <div id="progressWrap" class="progress-wrap">
+          <div style="display:flex;justify-content:space-between;font-size:12px">
+            <span id="progressText">Scanning...</span>
+            <span id="progressCount">0 / 0</span>
+          </div>
+          <div class="progress-bar"><div id="progressFill"></div></div>
+        </div>
+
+        <div id="mainBody"></div>
+      </div>
+      <div id="pagination" class="pagination"></div>
+      <div id="previewBar" class="preview-bar">
+        <iframe id="previewFrame" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+        <button id="closePreviewBtn" class="btn sm">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div id="settingsModal" class="overlay">
+  <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <h2 id="settingsTitle">Settings</h2>
+    </div>
+    <div class="settings-scroll">
+      <section class="settings-section">
+        <h3>Appearance</h3>
+        <p class="settings-section-desc">Choose how instrument and difficulty badges are styled.</p>
+        <div class="field">
+          <label>Instrument icon style</label>
+          <div class="icon-style-grid">
+            <label class="icon-style-option">
+              <input type="radio" name="tierIconStyle" value="white" checked />
+              <span class="icon-style-card">
+                <span class="icon-style-preview white" aria-hidden="true"></span>
+                <span class="icon-style-meta">
+                  <strong>Standard</strong>
+                  <small>White on black in-game icons</small>
+                </span>
+              </span>
+            </label>
+            <label class="icon-style-option">
+              <input type="radio" name="tierIconStyle" value="blue" />
+              <span class="icon-style-card">
+                <span class="icon-style-preview blue" aria-hidden="true"></span>
+                <span class="icon-style-meta">
+                  <strong>Blue-filled</strong>
+                  <small>Blue disc variant from the in-game icon set</small>
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="field">
+          <label>Difficulty display</label>
+          <div class="icon-style-grid">
+            <label class="icon-style-option">
+              <input type="radio" name="tierDifficultyStyle" value="rings" checked />
+              <span class="icon-style-card">
+                <span class="icon-style-preview diff-preview" data-diff-preview="rings" aria-hidden="true"></span>
+                <span class="icon-style-meta">
+                  <strong>In-game rings</strong>
+                  <small>Five-dot difficulty scale; tier 6 shows devil icons</small>
+                </span>
+              </span>
+            </label>
+            <label class="icon-style-option">
+              <input type="radio" name="tierDifficultyStyle" value="numbers" />
+              <span class="icon-style-card">
+                <span class="icon-style-preview diff-preview" data-diff-preview="numbers" aria-hidden="true"></span>
+                <span class="icon-style-meta">
+                  <strong>Numbers</strong>
+                  <small>Original 0-6 numeric difficulty value</small>
+                </span>
+              </span>
+            </label>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section">
+        <h3>Spotify</h3>
+        <p class="settings-section-desc">Configure your Spotify Developer app and authorize playback previews.</p>
+        <div class="field">
+          <label>Spotify Client ID (from your Spotify Developer Dashboard app)</label>
+          <input id="cfgClientId" class="input" placeholder="e.g. 4b9c8..." />
+        </div>
+        <div class="field">
+          <label>Redirect URI (add this exact URI in your Spotify app settings)</label>
+          <div class="row">
+            <input id="cfgRedirect" class="input" readonly />
+            <button id="copyRedirectBtn" class="btn sm">Copy</button>
+          </div>
+        </div>
+      </section>
+      <section class="settings-section">
+        <h3>band3</h3>
+        <p class="settings-section-desc">Connection to the local band3 HTTP server used for library matching and downloads.</p>
+        <div class="field">
+          <label>band3 Local Server URL</label>
+          <input id="cfgBand3Url" class="input" />
+        </div>
+      </section>
+      <section class="settings-section">
+        <div class="settings-section-top">
+          <div>
+            <h3>Google Drive Folder Importer <span class="settings-tag">Experimental</span></h3>
+            <p class="settings-section-desc">Index and import charts from a shared Google Drive folder.</p>
+          </div>
+          <label class="settings-enable">
+            <input id="cfgGdriveEnabled" type="checkbox" /> Enable
+          </label>
+        </div>
+      <div class="field">
+        <label>Google Account (OAuth — recommended: downloads as your account and bypasses API-key quota errors)</label>
+        <div class="row" style="align-items:center;flex-wrap:wrap;gap:8px">
+          <span id="gdriveOauthStatus" style="font-size:12px;color:var(--muted)">Not connected</span>
+          <button id="gdriveConnectBtn" class="btn primary sm" style="white-space:nowrap;flex-shrink:0" type="button">Connect Google Account</button>
+          <button id="gdriveDisconnectBtn" class="btn sm" style="white-space:nowrap;flex-shrink:0;display:none" type="button">Disconnect</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Google OAuth Client ID (Desktop app OAuth client from Cloud Console)</label>
+        <div class="row">
+          <input id="cfgGdriveOauthClientId" class="input" placeholder="1234567890-abc.apps.googleusercontent.com" />
+          <a class="btn sm" style="white-space:nowrap;flex-shrink:0" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a>
+        </div>
+      </div>
+      <div class="field">
+        <label>Google OAuth Client Secret</label>
+        <input id="cfgGdriveOauthClientSecret" class="input" type="password" placeholder="GOCSPX-..." />
+      </div>
+      <div class="field">
+        <label>Google Drive API Key (optional fallback for folder listing only)</label>
+        <div class="row">
+          <input id="cfgGdriveApiKey" class="input" type="password" placeholder="AIza..." />
+          <a class="btn sm" style="white-space:nowrap;flex-shrink:0" href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Get API Key</a>
+        </div>
+      </div>
+      <div class="field">
+        <label>Google Drive Folder ID (from the shared folder URL)</label>
+        <input id="cfgGdriveFolderId" class="input" placeholder="e.g. 1AbCdEf... or full folder URL" />
+      </div>
+      <div class="field">
+        <label>Target songs folder (band3 content_folders)</label>
+        <input id="cfgContentImportDir" class="input" />
+      </div>
+      <div class="row" style="margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button id="testGdriveBtn" class="btn sm" style="white-space:nowrap;flex-shrink:0" type="button">Test Connection</button>
+        <button id="refreshGdriveBtn" class="btn sm" style="white-space:nowrap;flex-shrink:0" type="button">Refresh Index</button>
+        <span id="gdriveTestResult" style="font-size:12px;color:var(--muted)"></span>
+      </div>
+      <div class="field" style="margin-top:8px">
+        <label>Search indexed Drive files (verify matching)</label>
+        <div class="row">
+          <input id="gdriveSearchInput" class="input" placeholder="e.g. About A Girl..." />
+          <button id="gdriveSearchBtn" class="btn sm" style="white-space:nowrap;flex-shrink:0" type="button">Search</button>
+        </div>
+        <div id="gdriveSearchResults" style="margin-top:6px;max-height:130px;overflow-y:auto;font-size:12px;color:var(--muted)"></div>
+      </div>
+      <details style="margin-top:8px;font-size:12px;color:var(--muted);line-height:1.5">
+        <summary style="cursor:pointer;color:var(--text);font-weight:500">Setup steps — Google account sign-in (recommended)</summary>
+        <ol style="margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+          <li>Open <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" style="color:#93c5fd">Google Cloud Console</a> and create a new project (or select an existing one).</li>
+          <li>Go to <strong>APIs &amp; Services → Library</strong>, search for <strong>Google Drive API</strong>, and click <strong>Enable</strong>.</li>
+          <li>Go to <strong>APIs &amp; Services → OAuth consent screen</strong>, choose <strong>External</strong>, fill in the app name and your email, and save.</li>
+          <li>Under <strong>Data access / Scopes</strong>, add <code>https://www.googleapis.com/auth/drive</code>, <code>openid</code>, and <code>email</code> (full Drive scope is required for the quota-bypass copy fallback). Save.</li>
+          <li>Under <strong>Audience</strong> (Test users), add your own Google account.</li>
+          <li><strong>Important:</strong> click <strong>Publish app</strong> so the status becomes <em>In production</em>. In <em>Testing</em> mode Google expires the login every 7 days. You can leave the app unverified and click <strong>Advanced → Go to … (unsafe)</strong> once during sign-in.</li>
+          <li>Go to <strong>Credentials → + Create Credentials → OAuth client ID</strong>, choose <strong>Desktop app</strong>, create it, and copy the <strong>Client ID</strong> and <strong>Client secret</strong>.</li>
+          <li>Paste the Client ID + Client secret above, paste the shared folder ID or URL, check <strong>Enable</strong>, and click <strong>Save</strong>.</li>
+          <li>Click <strong>Connect Google Account</strong>, sign in, and approve the permissions. You will be redirected back to the app and should see <em>Connected as …</em>.</li>
+        </ol>
+      </details>
+      <details style="margin-top:6px;font-size:12px;color:var(--muted);line-height:1.5">
+        <summary style="cursor:pointer;color:var(--text);font-weight:500">Setup steps — API key fallback (public folders only)</summary>
+        <ol style="margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px">
+          <li>In the same Google Cloud project, open <strong>Credentials → + Create Credentials → API key</strong> and copy it (recommended: restrict the key to the Google Drive API).</li>
+          <li>Make sure the shared folder is shared as <em>Anyone with the link can view</em> so an API key can read it.</li>
+          <li>Paste it above and click <strong>Save</strong>. Note: API-key downloads count against the public per-file quota and can fail with <code>downloadQuotaExceeded</code> on popular files — connecting your Google account avoids this.</li>
+        </ol>
+      </details>
+      </section>
+      <section class="settings-section">
+        <h3>Data</h3>
+        <div class="settings-data-row">
+          <div>
+            <strong>RhythmVerse cache</strong>
+            <div class="settings-section-desc" style="margin:2px 0 0">Stored chart matches for checked tracks.</div>
+          </div>
+          <button id="clearCacheBtn" class="btn danger sm">Clear RV Cache (<span id="cacheCount">0</span>)</button>
+        </div>
+      </section>
+    </div>
+    <div class="settings-footer">
+      <button id="closeSettingsBtn" class="btn">Cancel</button>
+      <button id="saveSettingsBtn" class="btn primary">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Downloads Drawer -->
+<div id="dlDrawer" class="drawer">
+  <div class="drawer-head">
+    <span>band3 Downloads</span>
+    <button id="closeDlBtn" class="btn sm">Close</button>
+  </div>
+  <div id="dlBody" class="drawer-body"><div class="view-sub">No downloads yet.</div></div>
+</div>
+
+<script>
+const state = {
+  status: null,
+  view: "saved",
+  playlistId: null,
+  playlistName: "",
+  albumId: null,
+  albumName: "",
+  offset: 0,
+  total: 0,
+  limit: 50,
+  tracks: [],
+  albums: [],
+  matches: {},           // track.id -> match result
+  expanded: {},          // track.id -> bool
+  previewTrackId: null,  // currently previewed Spotify track ID
+  downloadsByFileId: {}, // file_id -> latest download record from band3
+  downloadsSig: "",
+  libraryByTrackId: {},  // track.id -> { shortname, title, artist, origin }
+  gdriveByTrackId: {},   // track.id -> { file_id, name, size, match_score }
+  rvSearchSongs: [],     // last manual RV search results for live re-render
+  rvShowOther: true,     // show Clone Hero / Wii / PS3 uploads in RV search
+  tierIconStyle: "white", // instrument icon set: "white" (standard) or "blue"
+  tierDifficultyStyle: "rings", // difficulty display: "rings" (in-game dots) or "numbers"
+  filter: "all",
+  localFilter: "",
+  scanning: false,
+  stopScan: false,
+};
+
+const TIER_ORDER = ["band", "guitar", "bass", "drum", "vocals", "keys", "real_guitar", "real_bass", "real_keys"];
+const TIER_LABELS = {
+  band: "Band", guitar: "Guitar", bass: "Bass", drum: "Drums", vocals: "Vocals", keys: "Keys",
+  real_guitar: "Pro Guitar", real_bass: "Pro Bass", real_keys: "Pro Keys"
+};
+const TIER_ICONS = {
+  band: '<span class="tier-ico ico-band" aria-hidden="true"></span>',
+  guitar: '<span class="tier-ico ico-guitar" aria-hidden="true"></span>',
+  bass: '<span class="tier-ico ico-bass" aria-hidden="true"></span>',
+  drum: '<span class="tier-ico ico-drum" aria-hidden="true"></span>',
+  vocals: '<span class="tier-ico ico-vocals" aria-hidden="true"></span>',
+  keys: '<span class="tier-ico ico-keys" aria-hidden="true"></span>',
+  real_guitar: '<span class="tier-ico ico-real_guitar" aria-hidden="true"></span>',
+  real_bass: '<span class="tier-ico ico-real_bass" aria-hidden="true"></span>',
+  real_keys: '<span class="tier-ico ico-real_keys" aria-hidden="true"></span>',
+};
+
+const TIER_ICON_STYLE_KEY = "slopband3_tier_icon_style";
+const TIER_DIFFICULTY_STYLE_KEY = "slopband3_tier_difficulty_style";
+const DIFFICULTY_RING_COUNT = 5;
+function difficultyRingsHtml(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  const tier = Math.max(0, Math.min(6, Math.trunc(n)));
+  const dots = [];
+  for (let i = 1; i <= DIFFICULTY_RING_COUNT; i += 1) {
+    let cls = "off";
+    if (tier >= 6) cls = "devil";
+    else if (i <= tier) cls = "on";
+    dots.push(`<span class="diff-ring ${cls}"></span>`);
+  }
+  return `<span class="tier-rings" aria-hidden="true">${dots.join("")}</span>`;
+}
+function getSelectedTierIconStyle() {
+  const el = document.querySelector('input[name="tierIconStyle"]:checked');
+  return el && el.value === "blue" ? "blue" : "white";
+}
+function applyTierIconStyle(style) {
+  state.tierIconStyle = style === "blue" ? "blue" : "white";
+  document.body.classList.toggle("icon-style-blue", state.tierIconStyle === "blue");
+  document.querySelectorAll('input[name="tierIconStyle"]').forEach((el) => {
+    el.checked = el.value === state.tierIconStyle;
+  });
+}
+function getSelectedTierDifficultyStyle() {
+  const el = document.querySelector('input[name="tierDifficultyStyle"]:checked');
+  return el && el.value === "numbers" ? "numbers" : "rings";
+}
+function applyTierDifficultyStyle(style) {
+  state.tierDifficultyStyle = style === "numbers" ? "numbers" : "rings";
+  document.body.classList.toggle("diff-rings", state.tierDifficultyStyle === "rings");
+  document.body.classList.toggle("diff-numbers", state.tierDifficultyStyle === "numbers");
+  document.querySelectorAll('input[name="tierDifficultyStyle"]').forEach((el) => {
+    el.checked = el.value === state.tierDifficultyStyle;
+  });
+}
+(function initTierIconStyle() {
+  let saved = "white";
+  try {
+    saved = localStorage.getItem(TIER_ICON_STYLE_KEY) === "blue" ? "blue" : "white";
+  } catch {}
+  applyTierIconStyle(saved);
+  document.querySelectorAll(".icon-style-preview:not(.diff-preview)").forEach((el) => {
+    el.innerHTML = TIER_ORDER.map((k) => TIER_ICONS[k] || "").join("");
+  });
+  let savedDiff = "rings";
+  try {
+    savedDiff = localStorage.getItem(TIER_DIFFICULTY_STYLE_KEY) === "numbers" ? "numbers" : "rings";
+  } catch {}
+  applyTierDifficultyStyle(savedDiff);
+  document.querySelectorAll("[data-diff-preview]").forEach((el) => {
+    const level = 4;
+    if (el.dataset.diffPreview === "numbers") {
+      el.innerHTML = `<span class="tier preview">${TIER_ICONS.guitar}<span class="tier-val">${level}</span></span>`;
+    } else {
+      el.innerHTML = `<span class="tier preview">${TIER_ICONS.guitar}${difficultyRingsHtml(level)}</span>`;
+    }
+  });
+})();
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const fmtMs = (ms) => {
+  if (!ms) return "";
+  const s = Math.floor(ms / 1000);
+  return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+};
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+    ...opts,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error?.message || data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+function showAlert(msg, kind = "warn") {
+  $("alertArea").innerHTML = msg ? `<div class="banner ${kind}">${esc(msg)}</div>` : "";
+}
+
+async function loadStatus() {
+  const st = await api("/api/status");
+  state.status = st;
+
+  const b3 = $("band3Pill");
+  b3.className = "pill" + (st.band3_online ? " ok" : "");
+  b3.innerHTML = `<span class="ind"></span> band3 ${st.band3_online ? "online" : "offline"}`;
+
+  const sp = $("spPill");
+  sp.className = "pill" + (st.spotify_connected ? " ok" : "");
+  sp.innerHTML = `<span class="ind"></span> ${st.spotify_connected ? esc(st.spotify_user?.name || "Spotify connected") : "Spotify disconnected"}`;
+
+  const ab = $("authBtn");
+  if (st.spotify_connected) {
+    ab.textContent = "Disconnect";
+    ab.className = "btn sm";
+  } else {
+    ab.textContent = "Connect Spotify";
+    ab.className = "btn primary sm";
+  }
+
+  $("cfgClientId").value = st.spotify_client_id || "";
+  $("cfgRedirect").value = st.redirect_uri || "";
+  $("cfgBand3Url").value = st.band3_url || "";
+  $("cfgGdriveEnabled").checked = !!st.gdrive_enabled;
+  $("cfgGdriveFolderId").value = st.gdrive_folder_id || "";
+  $("cfgContentImportDir").value = st.content_import_dir || "";
+  $("cfgGdriveApiKey").placeholder = st.gdrive_api_key_saved ? "Saved (leave blank to keep)" : "AIza...";
+  updateGdriveOauthUi(st);
+  $("cacheCount").textContent = String(st.cache_count || 0);
+}
+
+function updateGdriveOauthUi(st = state.status) {
+  const s = st || {};
+  const connected = !!s.gdrive_oauth_connected;
+  const statusEl = $("gdriveOauthStatus");
+  if (statusEl) {
+    statusEl.textContent = connected
+      ? `Connected as ${s.gdrive_oauth_email || "Google account"}`
+      : "Not connected";
+    statusEl.style.color = connected ? "#86efac" : "var(--muted)";
+  }
+  const connectBtn = $("gdriveConnectBtn");
+  const disconnectBtn = $("gdriveDisconnectBtn");
+  if (connectBtn) connectBtn.textContent = connected ? "Reconnect" : "Connect Google Account";
+  if (disconnectBtn) disconnectBtn.style.display = connected ? "" : "none";
+  const cid = $("cfgGdriveOauthClientId");
+  if (cid) cid.value = s.gdrive_oauth_client_id || "";
+  const csec = $("cfgGdriveOauthClientSecret");
+  if (csec) csec.placeholder = s.gdrive_oauth_client_secret_saved ? "Saved (leave blank to keep)" : "GOCSPX-...";
+}
+
+function collectGdriveSettings() {
+  return {
+    gdrive_enabled: $("cfgGdriveEnabled").checked,
+    gdrive_api_key: $("cfgGdriveApiKey").value.trim(),
+    gdrive_folder_id: $("cfgGdriveFolderId").value.trim(),
+    gdrive_oauth_client_id: $("cfgGdriveOauthClientId").value.trim(),
+    gdrive_oauth_client_secret: $("cfgGdriveOauthClientSecret").value.trim(),
+    content_import_dir: $("cfgContentImportDir").value.trim(),
+  };
+}
+
+async function loadPlaylists() {
+  if (!state.status?.spotify_connected) {
+    $("playlistNav").innerHTML = `<div class="view-sub" style="padding:8px 10px">Sign in to load playlists.</div>`;
+    return;
+  }
+  try {
+    const data = await api("/api/spotify/playlists");
+    $("playlistNav").innerHTML = (data.items || []).map((p) => `
+      <button class="nav-item ${state.view === "playlist" && state.playlistId === p.id ? "active" : ""}"
+              data-playlist="${esc(p.id)}" data-name="${esc(p.name)}">
+        ${p.art ? `<img src="${esc(p.art)}" alt="">` : `<img alt="">`}
+        <div class="meta">
+          <div class="name">${esc(p.name)}</div>
+          <div class="sub">${p.total} tracks</div>
+        </div>
+      </button>
+    `).join("");
+    document.querySelectorAll("[data-playlist]").forEach((el) => {
+      el.onclick = () => {
+        state.view = "playlist";
+        state.playlistId = el.dataset.playlist;
+        state.playlistName = el.dataset.name;
+        state.offset = 0;
+        refreshView();
+      };
+    });
+  } catch (e) {
+    $("playlistNav").innerHTML = `<div class="view-sub" style="padding:8px 10px">${esc(e.message)}</div>`;
+  }
+}
+
+function setActiveNav() {
+  document.querySelectorAll(".nav-item").forEach((el) => el.classList.remove("active"));
+  if (state.view === "playlist") {
+    const p = document.querySelector(`[data-playlist="${CSS.escape(state.playlistId || "")}"]`);
+    if (p) p.classList.add("active");
+  } else {
+    const n = document.querySelector(`[data-view="${state.view}"]`);
+    if (n) n.classList.add("active");
+  }
+}
+
+const NAV_STORAGE_KEY = "slopband3_nav";
+
+function saveNavState() {
+  try {
+    localStorage.setItem(NAV_STORAGE_KEY, JSON.stringify({
+      view: state.view,
+      playlistId: state.playlistId,
+      playlistName: state.playlistName,
+      albumId: state.albumId,
+      albumName: state.albumName,
+      offset: state.offset,
+      topRange: $("topRange")?.value || "medium_term",
+      filter: state.filter,
+    }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function restoreNavState() {
+  try {
+    const raw = localStorage.getItem(NAV_STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    const validViews = ["saved", "top", "recent", "albums", "album", "playlist", "rvsearch"];
+    if (saved && validViews.includes(saved.view)) {
+      if (saved.view === "playlist" && !saved.playlistId) return;
+      if (saved.view === "album" && !saved.albumId) return;
+      state.view = saved.view;
+      state.playlistId = saved.playlistId || null;
+      state.playlistName = saved.playlistName || "";
+      state.albumId = saved.albumId || null;
+      state.albumName = saved.albumName || "";
+      state.offset = Math.max(0, Number(saved.offset) || 0);
+      if (["short_term", "medium_term", "long_term"].includes(saved.topRange)) {
+        $("topRange").value = saved.topRange;
+      }
+      if (["all", "found", "inlib", "unchecked", "none"].includes(saved.filter)) {
+        state.filter = saved.filter;
+        document.querySelectorAll("[data-filter]").forEach((c) => {
+          c.classList.toggle("active", c.dataset.filter === state.filter);
+        });
+      }
+    }
+  } catch {
+    // ignore corrupt saved state
+  }
+}
+
+async function refreshView() {
+  saveNavState();
+  setActiveNav();
+  showAlert("");
+  $("progressWrap").classList.remove("show");
+  $("searchBar").style.display = state.view === "rvsearch" ? "flex" : "none";
+  $("topRange").style.display = state.view === "top" ? "inline-block" : "none";
+
+  const needsSpotify = ["saved", "top", "recent", "albums", "playlist", "album"].includes(state.view);
+  if (needsSpotify && !state.status?.spotify_connected) {
+    $("viewTitle").textContent = "Connect Spotify";
+    $("viewSub").textContent = "Open Settings to paste your Spotify Client ID, then click Connect Spotify.";
+    $("filterBar").style.display = "none";
+    $("scanBtn").style.display = "none";
+    $("pagination").innerHTML = "";
+    $("mainBody").innerHTML = `<div class="empty">Not connected to Spotify yet.</div>`;
+    return;
+  }
+
+  $("mainBody").innerHTML = `<div class="empty">Loading...</div>`;
+  $("pagination").innerHTML = "";
+
+  try {
+    if (state.view === "rvsearch") {
+      $("viewTitle").textContent = "RhythmVerse Search";
+      $("viewSub").textContent = "Search RhythmVerse directly through band3.";
+      $("filterBar").style.display = "none";
+      $("scanBtn").style.display = "none";
+      $("mainBody").innerHTML = `<div class="empty">Type a song title or artist above and press Search.</div>`;
+      return;
+    }
+
+    if (state.view === "albums") {
+      $("viewTitle").textContent = "Saved Albums";
+      $("filterBar").style.display = "none";
+      $("scanBtn").style.display = "none";
+      const data = await api(`/api/spotify/albums?offset=${state.offset}&limit=50`);
+      state.albums = data.items || [];
+      state.total = data.total || 0;
+      $("viewSub").textContent = `${state.total} albums`;
+      renderAlbums();
+      renderPagination();
+      return;
+    }
+
+    let data;
+    if (state.view === "saved") {
+      $("viewTitle").textContent = "Liked Songs";
+      data = await api(`/api/spotify/saved?offset=${state.offset}&limit=50`);
+    } else if (state.view === "playlist") {
+      $("viewTitle").textContent = state.playlistName || "Playlist";
+      data = await api(`/api/spotify/playlist?id=${encodeURIComponent(state.playlistId)}&offset=${state.offset}&limit=50`);
+    } else if (state.view === "album") {
+      $("viewTitle").textContent = state.albumName || "Album";
+      data = await api(`/api/spotify/album?id=${encodeURIComponent(state.albumId)}`);
+    } else if (state.view === "top") {
+      $("viewTitle").textContent = "Top Tracks";
+      data = await api(`/api/spotify/top?time_range=${encodeURIComponent($("topRange").value)}`);
+    } else if (state.view === "recent") {
+      $("viewTitle").textContent = "Recently Played";
+      data = await api("/api/spotify/recent");
+    }
+
+    state.tracks = data.items || [];
+    state.total = data.total || state.tracks.length;
+    state.limit = data.limit || 50;
+    await hydrateCacheForTracks(state.tracks);
+    $("viewSub").textContent = `${state.tracks.length} shown of ${state.total}`;
+    $("filterBar").style.display = "flex";
+    updateScanButtons();
+    renderTracks();
+    renderPagination();
+  } catch (e) {
+    showAlert(e.message, "err");
+    $("mainBody").innerHTML = `<div class="empty">Could not load this view.</div>`;
+  }
+}
+
+async function hydrateCacheForTracks(tracks) {
+  if (!tracks || !tracks.length) return;
+  try {
+    const res = await api("/api/rv/cache/lookup", {
+      method: "POST",
+      body: JSON.stringify({
+        tracks: tracks.map((t) => ({ id: t.id, title: t.title, artist: t.artist })),
+      }),
+    });
+    if (res.matches && typeof res.matches === "object") {
+      Object.assign(state.matches, res.matches);
+    }
+  } catch (e) {
+    showAlert(`Could not load cached scan results (${e.message}). Close the running server window and restart start.bat.`, "warn");
+  }
+  hydrateLibraryMatches(tracks).then((added) => {
+    if (added && tracks === state.tracks && !["albums", "rvsearch"].includes(state.view)) renderTracks();
+  });
+  hydrateGdriveMatches(tracks).then((added) => {
+    if (added && tracks === state.tracks && !["albums", "rvsearch"].includes(state.view)) renderTracks();
+  });
+}
+
+async function hydrateGdriveMatches(tracks, force = false) {
+  if (!tracks || !tracks.length) return false;
+  if (!state.status?.gdrive_enabled || !state.status?.gdrive_configured) return false;
+  try {
+    const res = await api("/api/gdrive/match", {
+      method: "POST",
+      body: JSON.stringify({
+        tracks: tracks.map((t) => ({ id: t.id, title: t.title, artist: t.artist })),
+        force,
+      }),
+    });
+    if (res.matches && typeof res.matches === "object") {
+      Object.assign(state.gdriveByTrackId, res.matches);
+      return true;
+    }
+  } catch (e) {
+    showAlert(`Google Drive match failed: ${e.message}`, "warn");
+  }
+  return false;
+}
+
+async function importFromDrive(fileId, name, btn) {
+  if (!fileId || !name || !btn) {
+    console.warn("[gdrive] Missing arguments:", { fileId, name, hasBtn: !!btn });
+    return;
+  }
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Importing...";
+  console.log("[gdrive] Import clicked:", { fileId, name });
+  try {
+    const res = await api("/api/gdrive/download", {
+      method: "POST",
+      body: JSON.stringify({ file_id: fileId, name }),
+    });
+    console.log("[gdrive] Import response:", res);
+    for (const gd of Object.values(state.gdriveByTrackId)) {
+      if (gd && gd.file_id === fileId) gd.imported = true;
+    }
+    btn.className = "btn sm downloaded";
+    btn.textContent = "Imported";
+    btn.disabled = true;
+    btn.title = `Already in songs folder: ${res.name} (restart band3 to load)`;
+    showAlert(`Imported "${res.name}" into ${res.path || "songs folder"}.`, "ok");
+    if (state.view === "rvsearch") renderManualRvResults();
+    if (state.tracks.length && !["albums", "rvsearch"].includes(state.view)) {
+      const refreshLib = async () => {
+        const added = await hydrateLibraryMatches(state.tracks, true);
+        if (added && !["albums", "rvsearch"].includes(state.view)) renderTracks();
+      };
+      refreshLib();
+      setTimeout(refreshLib, 3000);
+    }
+  } catch (e) {
+    console.error("[gdrive] Import failed:", e);
+    btn.disabled = false;
+    btn.textContent = prev;
+    showAlert(`Drive import failed: ${e.message}`, "err");
+  }
+}
+
+async function downloadFromRhythmverse(fileId, song, btn) {
+  if (!fileId || !btn) return;
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Downloading...";
+  try {
+    const res = await api("/api/rv/download", {
+      method: "POST",
+      body: JSON.stringify({ file_id: fileId }),
+    });
+    if (song) song.downloaded = true;
+    if (state.view === "rvsearch") renderManualRvResults();
+    showAlert(res.message || `Downloaded "${res.name || "song"}" from RhythmVerse into the songs folder.`, "ok");
+    const refreshLib = async () => {
+      if (!state.tracks.length) return;
+      const added = await hydrateLibraryMatches(state.tracks, true);
+      if (added && !["albums", "rvsearch"].includes(state.view)) renderTracks();
+    };
+    refreshLib();
+    setTimeout(refreshLib, 65000);
+    setTimeout(refreshLib, 125000);
+    pollDownloads();
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = prev;
+    showAlert(`RhythmVerse download failed: ${e.message}`, "err");
+  }
+}
+
+async function hydrateLibraryMatches(tracks, force = false) {
+  if (!tracks || !tracks.length) return false;
+  try {
+    const res = await api("/api/band3/library/match", {
+      method: "POST",
+      body: JSON.stringify({
+        tracks: tracks.map((t) => ({ id: t.id, title: t.title, artist: t.artist })),
+        force,
+      }),
+    });
+    if (res.matches && typeof res.matches === "object") {
+      let added = false;
+      for (const [tid, hit] of Object.entries(res.matches)) {
+        if (!state.libraryByTrackId[tid] || state.libraryByTrackId[tid].shortname !== hit.shortname) {
+          added = true;
+        }
+        state.libraryByTrackId[tid] = hit;
+      }
+      return added;
+    }
+  } catch {
+    // band3 may be offline; skip library buttons quietly
+  }
+  return false;
+}
+
+async function jumpToSong(shortname, btn) {
+  if (!shortname || !btn) return;
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Selecting...";
+  try {
+    await api("/api/band3/jump", {
+      method: "POST",
+      body: JSON.stringify({ shortname }),
+    });
+    btn.textContent = "Selected";
+    showAlert("Song selected in band3 Music Library.", "ok");
+    setTimeout(() => { btn.textContent = prev; btn.disabled = false; }, 1600);
+  } catch (e) {
+    btn.textContent = prev;
+    btn.disabled = false;
+    showAlert(e.message || "Could not select song in band3.", "warn");
+  }
+}
+
+function updateScanButtons() {
+  const show = !["rvsearch", "albums"].includes(state.view) && state.tracks.length > 0 && !state.scanning;
+  if (!show) {
+    $("scanBtn").style.display = "none";
+    $("recheckBtn").style.display = "none";
+    return;
+  }
+  const uncheckedCount = state.tracks.filter((t) => !state.matches[t.id] || state.matches[t.id]._checking).length;
+  const scannedCount = state.tracks.length - uncheckedCount;
+  if (uncheckedCount === 0 && markCurrentPageScanned()) renderPagination();
+  $("scanBtn").style.display = "inline-flex";
+  $("scanBtn").disabled = uncheckedCount === 0;
+  $("scanBtn").textContent = uncheckedCount === 0 ? "All Scanned" : `Scan New (${uncheckedCount})`;
+  $("recheckBtn").style.display = scannedCount > 0 ? "inline-flex" : "none";
+  $("recheckBtn").textContent = `Re-check Scanned (${scannedCount})`;
+}
+
+const SCANNED_PAGES_KEY = "slopband3_scanned_pages";
+
+function currentViewKey() {
+  if (state.view === "playlist" && state.playlistId) return `playlist:${state.playlistId}`;
+  return state.view || "";
+}
+
+function loadScannedPagesMap() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SCANNED_PAGES_KEY) || "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch { return {}; }
+}
+
+function getScannedPages(viewKey) {
+  if (!viewKey) return new Set();
+  const map = loadScannedPagesMap();
+  return new Set(Array.isArray(map[viewKey]) ? map[viewKey] : []);
+}
+
+function markCurrentPageScanned() {
+  const viewKey = currentViewKey();
+  if (!viewKey || ["rvsearch", "albums", "top", "recent", "album"].includes(state.view)) return false;
+  if (!state.tracks.length) return false;
+  const page = Math.floor(state.offset / state.limit) + 1;
+  const map = loadScannedPagesMap();
+  const set = new Set(Array.isArray(map[viewKey]) ? map[viewKey] : []);
+  if (set.has(page)) return false;
+  set.add(page);
+  map[viewKey] = [...set];
+  try { localStorage.setItem(SCANNED_PAGES_KEY, JSON.stringify(map)); } catch {}
+  return true;
+}
+
+const _checkedVisiblePages = new Map();
+
+function applyScannedPageClasses(viewKey) {
+  if (viewKey !== currentViewKey()) return;
+  const scanned = getScannedPages(viewKey);
+  const current = Math.floor(state.offset / state.limit) + 1;
+  document.querySelectorAll("[data-page]").forEach((el) => {
+    const p = Number(el.dataset.page);
+    const isScanned = scanned.has(p);
+    el.classList.toggle("page-scanned", isScanned);
+    el.classList.toggle("page-active", p === current);
+    if (isScanned) el.title = `Page ${p} (previously scanned)`;
+    else el.removeAttribute("title");
+  });
+}
+
+async function checkVisibleScannedPages(items) {
+  if (!["saved", "playlist"].includes(state.view)) return;
+  const viewKey = currentViewKey();
+  if (!viewKey) return;
+  let checkedSet = _checkedVisiblePages.get(viewKey);
+  if (!checkedSet) {
+    checkedSet = new Set();
+    _checkedVisiblePages.set(viewKey, checkedSet);
+  }
+  const toCheck = items.filter((it) => typeof it === "number" && !checkedSet.has(it));
+  if (!toCheck.length) return;
+  toCheck.forEach((p) => checkedSet.add(p));
+  try {
+    const res = await api("/api/rv/cache/pages", {
+      method: "POST",
+      body: JSON.stringify({
+        view: state.view,
+        playlist_id: state.view === "playlist" ? state.playlistId : "",
+        limit: state.limit,
+        pages: toCheck,
+      }),
+    });
+    if (!res || !Array.isArray(res.checked)) return;
+    const map = loadScannedPagesMap();
+    const set = new Set(Array.isArray(map[viewKey]) ? map[viewKey] : []);
+    const scannedNow = new Set(Array.isArray(res.scanned) ? res.scanned : []);
+    for (const p of res.checked) {
+      if (scannedNow.has(p)) set.add(p);
+      else set.delete(p);
+    }
+    map[viewKey] = [...set];
+    try { localStorage.setItem(SCANNED_PAGES_KEY, JSON.stringify(map)); } catch {}
+    applyScannedPageClasses(viewKey);
+  } catch {
+    toCheck.forEach((p) => checkedSet.delete(p));
+  }
+}
+
+function spotifyTrackId(track) {
+  if (!track) return "";
+  if (track.id && /^[A-Za-z0-9]{22}$/.test(track.id)) return track.id;
+  const m = String(track.url || "").match(/track\/([A-Za-z0-9]{22})/);
+  return m ? m[1] : "";
+}
+
+function togglePreview(trackId) {
+  if (!trackId) return;
+  if (state.previewTrackId === trackId) {
+    closePreview();
+    return;
+  }
+  state.previewTrackId = trackId;
+  $("previewFrame").src = `https://open.spotify.com/embed/track/${encodeURIComponent(trackId)}?utm_source=generator&theme=0`;
+  $("previewBar").classList.add("show");
+  renderTracks();
+}
+
+function closePreview() {
+  state.previewTrackId = null;
+  $("previewFrame").src = "";
+  $("previewBar").classList.remove("show");
+  if (state.tracks.length) renderTracks();
+}
+
+function renderAlbums() {
+  if (!state.albums.length) {
+    $("mainBody").innerHTML = `<div class="empty">No saved albums found.</div>`;
+    return;
+  }
+  $("mainBody").innerHTML = `<div class="albums-grid">${state.albums.map((a) => `
+    <button class="album-card" data-album="${esc(a.id)}" data-name="${esc(a.name)}">
+      ${a.art ? `<img src="${esc(a.art)}" alt="">` : `<img alt="">`}
+      <div class="aname">${esc(a.name)}</div>
+      <div class="aartist">${esc(a.artist)} · ${a.total} tracks</div>
+    </button>
+  `).join("")}</div>`;
+  document.querySelectorAll("[data-album]").forEach((el) => {
+    el.onclick = () => {
+      state.view = "album";
+      state.albumId = el.dataset.album;
+      state.albumName = el.dataset.name;
+      state.offset = 0;
+      refreshView();
+    };
+  });
+}
+
+function isRecentlyDownloaded(song) {
+  if (!song || !song.file_id) return false;
+  const dl = state.downloadsByFileId[song.file_id];
+  return !!(dl && dl.state === "done" && !dl.error);
+}
+
+function downloadControl(song) {
+  if (!song || song.in_library) return "";
+  const dl = song.file_id ? state.downloadsByFileId[song.file_id] : null;
+  if (isRecentlyDownloaded(song) || song.downloaded) {
+    return `<button class="btn sm downloaded" disabled>Downloaded</button>`;
+  }
+  if (dl && (dl.state === "queued" || dl.state === "downloading")) {
+    const pct = dl.state === "downloading" && dl.total > 0 ? ` ${Math.round((dl.received / dl.total) * 100)}%` : "";
+    return `<button class="btn sm downloading" disabled>${dl.state === "queued" ? "Queued" : "Downloading" + pct}</button>`;
+  }
+  if (!song.download) return "";
+  return `<button class="btn primary sm" data-dl="${esc(song.file_id)}">Download</button>`;
+}
+
+function tierBadges(tiers) {
+  const t = tiers && typeof tiers === "object" ? tiers : {};
+  return `<div class="tiers">${TIER_ORDER.map((k) => {
+    const has = t[k] !== undefined && t[k] !== null;
+    const label = TIER_LABELS[k] || k;
+    const title = has ? `${label}: tier ${t[k]}` : `${label}: not specified`;
+    return `<span class="tier${has ? "" : " missing"}" title="${esc(title)}">${TIER_ICONS[k] || ""}${has ? difficultyRingsHtml(t[k]) : ""}<span class="tier-val">${has ? esc(t[k]) : "-"}</span></span>`;
+  }).join("")}</div>`;
+}
+
+function getVisibleRvMatches(m) {
+  if (!m) return [];
+  let list = Array.isArray(m.matches) ? m.matches.slice() : [];
+  if (!list.length && m.best) list = [m.best];
+  if (!state.rvShowOther) list = list.filter((c) => c && !isRvOtherPlatform(c));
+  return list;
+}
+
+function renderStatusCell(t, m) {
+  if (!m) return `<span class="badge ext">Not checked</span>`;
+  if (m._checking) return `<span class="badge checking">Checking...</span>`;
+  const allMatches = Array.isArray(m.matches) ? m.matches : (m.best ? [m.best] : []);
+  const visible = getVisibleRvMatches(m);
+  const b = visible[0];
+  if (!b) {
+    if (m.error && !allMatches.length) return `<span class="badge ext" title="${esc(m.error)}">Error</span>`;
+    if (allMatches.length && !state.rvShowOther) {
+      return `<span class="badge none" title="Charts from other platforms are hidden by the platform filter">Other platform hidden</span>`;
+    }
+    return `<span class="badge none">No chart found</span>`;
+  }
+  let badge = `<span class="badge ext">External host${b.host ? " · " + esc(b.host) : ""}</span>`;
+  if (b.in_library) badge = `<span class="badge inlib">In Library</span>`;
+  else if (b.downloaded || isRecentlyDownloaded(b)) badge = `<span class="badge inlib">Downloaded</span>`;
+  else if (b.download) badge = `<span class="badge dl">Chart Available</span>`;
+  return `
+    <div>
+      <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${rvPlatformBadge(b)}${badge}</div>
+      <div class="t-sub" title="${esc(b.author || "")}">${esc(b.title)}${b.author ? " · by " + esc(b.author) : ""}${visible.length > 1 ? ` · +${visible.length - 1} more` : ""}</div>
+      ${tierBadges(b.tiers)}
+    </div>
+  `;
+}
+
+function filteredTracks() {
+  const q = state.localFilter.trim().toLowerCase();
+  return state.tracks.filter((t) => {
+    if (q && !(t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q) || t.album.toLowerCase().includes(q))) {
+      return false;
+    }
+    const m = state.matches[t.id];
+    const visible = getVisibleRvMatches(m);
+    if (state.filter === "found") return m && visible.length > 0;
+    if (state.filter === "inlib") {
+      const b = visible[0];
+      return m && b && (b.in_library || b.downloaded || isRecentlyDownloaded(b));
+    }
+    if (state.filter === "unchecked") return !m;
+    if (state.filter === "none") return m && !visible.length && !m._checking;
+    return true;
+  });
+}
+
+function renderTracks() {
+  const rows = filteredTracks();
+  if (!rows.length) {
+    $("mainBody").innerHTML = `<div class="empty">No tracks match the current filter.</div>`;
+    return;
+  }
+  $("mainBody").innerHTML = `<div class="list">${rows.map((t) => {
+    const m = state.matches[t.id];
+    const allMatches = Array.isArray(m?.matches) ? m.matches : (m?.best ? [m.best] : []);
+    const visibleMatches = getVisibleRvMatches(m);
+    const hiddenMatchCount = allMatches.length - visibleMatches.length;
+    const b = visibleMatches[0] || null;
+    const matchCount = visibleMatches.length;
+    const hasMulti = matchCount > 1;
+    const isExp = hasMulti && (state.expanded[t.id] !== undefined ? state.expanded[t.id] : true);
+    const spId = spotifyTrackId(t);
+    const isPreviewing = spId && state.previewTrackId === spId;
+    const lib = state.libraryByTrackId[t.id];
+    const gd = state.gdriveByTrackId[t.id];
+    return `
+      <div class="track">
+        <div class="track-row">
+          ${t.art ? `<img src="${esc(t.art)}" alt="">` : `<img alt="">`}
+          <div style="min-width:0">
+            <div class="t-title">${esc(t.title)}</div>
+            <div class="t-sub">${esc(t.artists?.join(", ") || t.artist)}${t.album ? " · " + esc(t.album) : ""}${t.duration_ms ? " · " + fmtMs(t.duration_ms) : ""}</div>
+          </div>
+          <div style="min-width:0">${hasMulti && isExp ? `<span class="badge dl"${hiddenMatchCount ? ` title="${hiddenMatchCount} other-platform chart${hiddenMatchCount === 1 ? "" : "s"} hidden"` : ""}>${matchCount} charts available</span>` : renderStatusCell(t, m)}</div>
+          <div class="t-actions">
+            ${lib ? `<button class="btn sm in-game" data-jump="${esc(lib.shortname)}" title="Select ${esc(lib.title)} in band3 Music Library">Select in Game</button>` : ""}
+            ${!lib && gd ? (gd.imported
+              ? `<button class="btn sm downloaded" disabled title="Already in songs folder: ${esc(gd.name)} (restart band3 to load)">Imported</button>`
+              : `<button class="btn sm gdrive" data-gdrive-id="${esc(gd.file_id)}" data-gdrive-name="${esc(gd.name)}" title="Import ${esc(gd.name)} into songs folder">Import from Drive</button>`) : ""}
+            ${spId ? `<button class="btn sm${isPreviewing ? " previewing" : ""}" data-preview="${esc(spId)}">${isPreviewing ? "Close" : "Preview"}</button>` : ""}
+            ${!hasMulti || !isExp ? (b ? downloadControl(b) : "") : ""}
+            ${!hasMulti || !isExp ? (b && b.page ? `<a class="btn sm" href="${esc(b.page)}" target="_blank" rel="noopener">RV</a>` : "") : ""}
+            ${hasMulti ? `<button class="btn sm" data-exp="${esc(t.id)}">${isExp ? "Hide charts" : `Show ${matchCount} charts`}</button>` : ""}
+            <button class="btn sm" data-check="${esc(t.id)}">${m ? "Re-check" : "Check"}</button>
+          </div>
+        </div>
+        ${isExp ? `
+          <div class="alt-list">
+            <div class="alt-header">Available charts (${matchCount})${hiddenMatchCount ? ` · ${hiddenMatchCount} other-platform hidden` : ""}</div>
+            ${visibleMatches.map((c) => {
+              const owned = !!(c.in_library || c.downloaded || isRecentlyDownloaded(c));
+              const statusBadge = c.in_library
+                ? `<span class="badge inlib">In Library</span>`
+                : (c.downloaded || isRecentlyDownloaded(c))
+                  ? `<span class="badge inlib">Downloaded</span>`
+                  : c.download
+                    ? `<span class="badge dl">Chart Available</span>`
+                    : `<span class="badge ext">${esc(c.host || "External")}</span>`;
+              return `
+              <div class="alt-item${owned ? " is-owned" : ""}">
+                <div style="min-width:0;flex:1">
+                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                    <strong>${esc(c.title)}</strong> — ${esc(c.artist)}
+                    <span class="view-sub">by ${esc(c.author || "unknown")}${c.match_score ? ` · score ${c.match_score}` : ""}</span>
+                    ${rvPlatformBadge(c)}
+                    ${statusBadge}
+                  </div>
+                  ${tierBadges(c.tiers)}
+                </div>
+                <div class="t-actions">
+                  ${downloadControl(c)}
+                  ${!owned && !c.download && gd ? (gd.imported
+                    ? `<button class="btn sm downloaded" disabled title="Already in songs folder: ${esc(gd.name)} (restart band3 to load)">Imported</button>`
+                    : `<button class="btn sm gdrive" data-gdrive-id="${esc(gd.file_id)}" data-gdrive-name="${esc(gd.name)}" title="Import ${esc(gd.name)} into songs folder">Import from Drive</button>`) : ""}
+                  ${c.page ? `<a class="btn sm" href="${esc(c.page)}" target="_blank" rel="noopener">RV</a>` : ""}
+                </div>
+              </div>
+              `;
+            }).join("")}
+          </div>
+        ` : ""}
+      </div>
+    `;
+  }).join("")}</div>`;
+
+  document.querySelectorAll("[data-preview]").forEach((el) => {
+    el.onclick = () => togglePreview(el.dataset.preview);
+  });
+  document.querySelectorAll("[data-jump]").forEach((el) => {
+    el.onclick = () => jumpToSong(el.dataset.jump, el);
+  });
+  document.querySelectorAll("[data-gdrive-id]").forEach((el) => {
+    el.onclick = () => importFromDrive(el.dataset.gdriveId, el.dataset.gdriveName, el);
+  });
+  document.querySelectorAll("[data-check]").forEach((el) => {
+    el.onclick = () => checkOne(el.dataset.check, true);
+  });
+  document.querySelectorAll("[data-exp]").forEach((el) => {
+    el.onclick = () => {
+      const id = el.dataset.exp;
+      const cur = state.expanded[id] !== undefined ? state.expanded[id] : true;
+      state.expanded[id] = !cur;
+      renderTracks();
+    };
+  });
+  document.querySelectorAll("[data-dl]").forEach((el) => {
+    el.onclick = () => queueDownload(el.dataset.dl, el);
+  });
+}
+
+function goToPage(p, pages) {
+  const target = Math.max(1, Math.min(pages, Math.floor(Number(p) || 1)));
+  const nextOffset = (target - 1) * state.limit;
+  if (nextOffset === state.offset) return;
+  state.offset = nextOffset;
+  refreshView();
+}
+
+function buildPageList(current, total) {
+  if (total <= 9) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total]);
+  for (let i = current - 2; i <= current + 2; i++) {
+    if (i >= 1 && i <= total) pages.add(i);
+  }
+  if (current <= 4) { for (let i = 1; i <= 5; i++) pages.add(i); }
+  if (current >= total - 3) { for (let i = total - 4; i <= total; i++) pages.add(i); }
+  const sorted = [...pages].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push("...");
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
+function renderPagination() {
+  if (["top", "recent", "album", "rvsearch"].includes(state.view) || state.total <= state.limit) {
+    $("pagination").innerHTML = "";
+    return;
+  }
+  const page = Math.floor(state.offset / state.limit) + 1;
+  const pages = Math.ceil(state.total / state.limit);
+  const items = buildPageList(page, pages);
+  const scannedPages = getScannedPages(currentViewKey());
+  $("pagination").innerHTML = `
+    <button class="btn sm" id="firstPage" ${page <= 1 ? "disabled" : ""} title="First page">«</button>
+    <button class="btn sm" id="prevPage" ${page <= 1 ? "disabled" : ""}>Prev</button>
+    ${items.map((it) =>
+      it === "..."
+        ? `<span class="page-ellipsis">…</span>`
+        : `<button class="btn sm${scannedPages.has(it) ? " page-scanned" : ""}${it === page ? " page-active" : ""}" data-page="${it}"${scannedPages.has(it) ? ` title="Page ${it} (previously scanned)"` : ""}>${it}</button>`
+    ).join("")}
+    <button class="btn sm" id="nextPage" ${page >= pages ? "disabled" : ""}>Next</button>
+    <button class="btn sm" id="lastPage" ${page >= pages ? "disabled" : ""} title="Last page">»</button>
+    <span class="page-jump">
+      <span>Go to</span>
+      <input id="jumpPageInput" class="input" type="number" min="1" max="${pages}" value="${page}" />
+      <button class="btn sm" id="jumpPageBtn">Go</button>
+    </span>
+  `;
+  $("firstPage").onclick = () => goToPage(1, pages);
+  $("prevPage").onclick = () => goToPage(page - 1, pages);
+  $("nextPage").onclick = () => goToPage(page + 1, pages);
+  $("lastPage").onclick = () => goToPage(pages, pages);
+  document.querySelectorAll("[data-page]").forEach((el) => {
+    el.onclick = () => goToPage(el.dataset.page, pages);
+  });
+  const doJump = () => goToPage($("jumpPageInput").value, pages);
+  $("jumpPageBtn").onclick = doJump;
+  $("jumpPageInput").onkeydown = (e) => { if (e.key === "Enter") doJump(); };
+  checkVisibleScannedPages(items);
+}
+
+async function checkOne(trackId, force = false) {
+  const t = state.tracks.find((x) => x.id === trackId);
+  if (!t) return;
+  state.matches[t.id] = { _checking: true };
+  renderTracks();
+  try {
+    const res = await api("/api/rv/match", {
+      method: "POST",
+      body: JSON.stringify({ title: t.title, artist: t.artist, force }),
+    });
+    state.matches[t.id] = res;
+    if (res.error && !res.best) showAlert(res.error, "warn");
+  } catch (e) {
+    state.matches[t.id] = { found: false, best: null, matches: [], error: e.message };
+  }
+  renderTracks();
+  updateScanButtons();
+}
+
+async function scanAll(mode = "new") {
+  if (state.scanning || !state.tracks.length) return;
+  const force = mode === "recheck";
+  const targets = state.tracks.filter((t) => {
+    const cached = state.matches[t.id] && !state.matches[t.id]._checking;
+    return force ? cached : !cached;
+  });
+  if (!targets.length) {
+    showAlert(force ? "No previously scanned songs in this view to re-check." : "All songs in this view are already scanned and cached.", "ok");
+    return;
+  }
+  if (!state.status?.band3_online) {
+    showAlert("Start band3.exe first so RhythmVerse lookups can run through its local API (and check your library).", "warn");
+  }
+  state.scanning = true;
+  state.stopScan = false;
+  $("scanBtn").style.display = "none";
+  $("recheckBtn").style.display = "none";
+  $("stopScanBtn").style.display = "inline-flex";
+  $("progressWrap").classList.add("show");
+
+  let done = 0;
+  for (const t of targets) {
+    if (state.stopScan) break;
+    $("progressText").textContent = `${force ? "Re-checking" : "Checking"}: ${t.title} — ${t.artist}`;
+    $("progressCount").textContent = `${done} / ${targets.length}`;
+    $("progressFill").style.width = `${Math.round((done / targets.length) * 100)}%`;
+    await checkOne(t.id, force);
+    done++;
+  }
+  $("progressCount").textContent = `${done} / ${targets.length}`;
+  $("progressFill").style.width = `${Math.round((done / targets.length) * 100)}%`;
+  $("progressText").textContent = state.stopScan ? "Scan stopped." : (force ? "Re-check complete." : "Scan complete.");
+
+  state.scanning = false;
+  $("stopScanBtn").style.display = "none";
+  updateScanButtons();
+  loadStatus();
+}
+
+async function queueDownload(fileId, btn) {
+  const prev = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Queuing...";
+  try {
+    await api("/api/band3/download", {
+      method: "POST",
+      body: JSON.stringify({ file_id: fileId }),
+    });
+    btn.textContent = "Queued";
+    pollDownloads();
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = prev;
+    showAlert(`Download failed: ${e.message}`, "err");
+  }
+}
+
+async function runManualRvSearch() {
+  const q = $("rvQuery").value.trim();
+  if (q.length < 3) {
+    showAlert("Enter at least 3 characters to search RhythmVerse.", "warn");
+    return;
+  }
+  showAlert("");
+  $("mainBody").innerHTML = `<div class="empty">Searching RhythmVerse...</div>`;
+  try {
+    const data = await api(`/api/rv/search?text=${encodeURIComponent(q)}`);
+    const songs = data.songs || [];
+    state.rvSearchSongs = songs;
+    if (!songs.length) {
+      $("mainBody").innerHTML = `<div class="empty">No results found for "${esc(q)}".</div>`;
+      return;
+    }
+    renderManualRvResults();
+    hydrateRvGdriveMatches(songs).then((changed) => {
+      if (changed && state.view === "rvsearch" && state.rvSearchSongs === songs) renderManualRvResults();
+    });
+  } catch (e) {
+    showAlert(e.message, "err");
+    $("mainBody").innerHTML = `<div class="empty">RhythmVerse search failed.</div>`;
+  }
+}
+
+function rvSongHostHaystack(song) {
+  if (!song) return "";
+  return `${song.host || ""} ${song.external_url || ""} ${song.download_url || ""}`.toLowerCase();
+}
+
+function isHarmonixRvChart(song) {
+  if (!song) return false;
+  const who = `${song.author || ""} ${song.author_id || ""}`.toLowerCase();
+  return who.includes("harmonix");
+}
+
+function isDriveImportEligibleRvSong(song) {
+  if (!song) return false;
+  if (isHarmonixRvChart(song)) return true;
+  const hay = rvSongHostHaystack(song);
+  return hay.includes("xbox.com") || hay.includes("rhythmverse.co");
+}
+
+function isRhythmverseHostedSong(song) {
+  return rvSongHostHaystack(song).includes("rhythmverse.co");
+}
+
+function isRvOtherPlatform(song) {
+  return !!song && song.platform_group === "other";
+}
+
+function rvPlatformBadge(song) {
+  if (!song || !song.platform_label) return "";
+  const known = ["xbox360", "clonehero", "wii", "ps3", "archive"];
+  const cls = known.includes(song.platform) ? `plat-${song.platform}` : "plat-archive";
+  const title = song.platform_detail || song.file_name || song.platform_label;
+  return `<span class="badge plat ${cls}" title="${esc(title)}">${esc(song.platform_label)}</span>`;
+}
+
+function rvSongGdriveKey(song, idx) {
+  return `rv:${song && song.file_id ? song.file_id : idx}`;
+}
+
+async function hydrateRvGdriveMatches(songs) {
+  if (!songs || !songs.length) return false;
+  if (!state.status?.gdrive_enabled || !state.status?.gdrive_configured) return false;
+  const candidates = [];
+  songs.forEach((s, i) => {
+    if (!s || !s.title || !isDriveImportEligibleRvSong(s)) return;
+    if (s.in_library || s.downloaded || isRecentlyDownloaded(s)) return;
+    candidates.push({ id: rvSongGdriveKey(s, i), title: s.title, artist: s.artist || "" });
+  });
+  if (!candidates.length) return false;
+  try {
+    const res = await api("/api/gdrive/match", {
+      method: "POST",
+      body: JSON.stringify({ tracks: candidates }),
+    });
+    if (res.matches && typeof res.matches === "object") {
+      for (const c of candidates) {
+        if (!(c.id in res.matches)) delete state.gdriveByTrackId[c.id];
+      }
+      Object.assign(state.gdriveByTrackId, res.matches);
+      return true;
+    }
+  } catch (e) {
+    showAlert(`Google Drive match failed: ${e.message}`, "warn");
+  }
+  return false;
+}
+
+function renderManualRvResults() {
+  const allSongs = state.rvSearchSongs || [];
+  if (!allSongs.length) return;
+  const rows = [];
+  let hiddenCount = 0;
+  allSongs.forEach((s, i) => {
+    if (!s) return;
+    if (!state.rvShowOther && isRvOtherPlatform(s)) {
+      hiddenCount++;
+      return;
+    }
+    const owned = !!(s.in_library || s.downloaded || isRecentlyDownloaded(s));
+    const gd = isDriveImportEligibleRvSong(s) && !owned ? state.gdriveByTrackId[rvSongGdriveKey(s, i)] : null;
+    const driveBtn = gd ? (gd.imported
+      ? `<button class="btn sm downloaded" disabled title="Already in songs folder: ${esc(gd.name)} (restart band3 to load)">Imported</button>`
+      : `<button class="btn sm gdrive" data-gdrive-id="${esc(gd.file_id)}" data-gdrive-name="${esc(gd.name)}" title="Import ${esc(gd.name)} into songs folder">Import from Drive</button>`) : "";
+    const hasRvSize = s.size === undefined || s.size === null || Number(s.size) > 0;
+    const rvWebsiteBtn = isRhythmverseHostedSong(s) && !owned && !gd && !s.download && s.file_id && hasRvSize
+      ? `<button class="btn sm rvdl" data-rv-dl="${esc(s.file_id)}" title="Download from rhythmverse.co and install into songs folder">Download from RhythmVerse</button>`
+      : "";
+    rows.push(`
+    <div class="track">
+      <div class="track-row">
+        ${s.art ? `<img src="${esc(s.art)}" alt="">` : `<img alt="">`}
+        <div style="min-width:0">
+          <div class="t-title" title="${esc(isRhythmverseHostedSong(s) ? (s.file_name || "") : "")}">${esc(s.title)}</div>
+          <div class="t-sub">${esc(s.artist)}${s.album ? " · " + esc(s.album) : ""}${s.author ? " · charted by " + esc(s.author) : ""}${isRhythmverseHostedSong(s) && s.file_name ? " · " + esc(s.file_name) : ""}</div>
+          ${tierBadges(s.tiers)}
+        </div>
+        <div class="t-badges">
+          ${rvPlatformBadge(s)}
+          ${s.in_library ? `<span class="badge inlib">In Library</span>` : (s.downloaded || isRecentlyDownloaded(s)) ? `<span class="badge inlib">Downloaded</span>` : s.download ? `<span class="badge dl">Downloadable</span>` : `<span class="badge ext">${esc(s.host || "External")}</span>`}
+        </div>
+        <div class="t-actions">
+          ${downloadControl(s)}
+          ${driveBtn}
+          ${rvWebsiteBtn}
+          ${s.page ? `<a class="btn sm" href="${esc(s.page)}" target="_blank" rel="noopener">RV</a>` : ""}
+        </div>
+      </div>
+    </div>
+  `);
+  });
+  if (!rows.length) {
+    $("mainBody").innerHTML = `<div class="empty">All results are on other platforms (Clone Hero / Wii / PS3) and are hidden. Tick "Show other platforms" above to see them.</div>`;
+    return;
+  }
+  $("mainBody").innerHTML = `<div class="list">${rows.join("")}</div>${hiddenCount ? `<div class="rv-hidden-note">${hiddenCount} other-platform result${hiddenCount === 1 ? "" : "s"} hidden. Tick "Show other platforms" above to show them.</div>` : ""}`;
+  document.querySelectorAll("[data-dl]").forEach((el) => {
+    el.onclick = () => queueDownload(el.dataset.dl, el);
+  });
+  document.querySelectorAll("[data-gdrive-id]").forEach((el) => {
+    el.onclick = () => importFromDrive(el.dataset.gdriveId, el.dataset.gdriveName, el);
+  });
+  document.querySelectorAll("[data-rv-dl]").forEach((el) => {
+    el.onclick = () => {
+      const song = (state.rvSearchSongs || []).find((x) => x && x.file_id === el.dataset.rvDl);
+      downloadFromRhythmverse(el.dataset.rvDl, song, el);
+    };
+  });
+}
+
+async function pollDownloads() {
+  try {
+    const data = await api("/api/band3/downloads");
+    const list = data.downloads || [];
+    const nextMap = {};
+    for (const d of list) {
+      if (d && d.file_id) nextMap[d.file_id] = d;
+    }
+    const prevMap = state.downloadsByFileId || {};
+    const hadPrevPoll = state.downloadsSig !== "";
+    const newlyDone = hadPrevPoll && list.some((d) => d && d.file_id && d.state === "done" && !d.error && prevMap[d.file_id]?.state !== "done");
+    const sig = list.map((d) => `${d.file_id}:${d.state}:${d.error || ""}:${d.received || 0}/${d.total || 0}`).join("|");
+    const changed = sig !== state.downloadsSig;
+    state.downloadsByFileId = nextMap;
+    state.downloadsSig = sig;
+
+    const active = list.filter((d) => d.state === "queued" || d.state === "downloading").length;
+    $("dlCount").textContent = active ? String(active) : "";
+    if (changed) {
+      if (state.view === "rvsearch") renderManualRvResults();
+      else if (state.tracks.length && !["albums"].includes(state.view)) renderTracks();
+    }
+    if (newlyDone && state.tracks.length && !["albums", "rvsearch"].includes(state.view)) {
+      const refreshLib = async () => {
+        const added = await hydrateLibraryMatches(state.tracks, true);
+        if (added && !["albums", "rvsearch"].includes(state.view)) renderTracks();
+      };
+      refreshLib();
+      setTimeout(refreshLib, 3000);
+    }
+    if (!list.length) {
+      $("dlBody").innerHTML = `<div class="view-sub">No downloads yet.</div>`;
+      return;
+    }
+    $("dlBody").innerHTML = list.slice().reverse().map((d) => {
+      const pct = d.total > 0 ? Math.round((d.received / d.total) * 100) : 0;
+      const badgeCls = d.state === "done" ? "inlib" : d.state === "failed" ? "ext" : "dl";
+      return `
+        <div class="dl-item">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+            <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(d.title || d.file_id)}</strong>
+            <span class="badge ${badgeCls}">${esc(d.state)}</span>
+          </div>
+          <div class="t-sub">${esc(d.artist || "")}${d.error ? " · " + esc(d.error) : ""}</div>
+          ${d.state === "downloading" ? `<div class="progress-bar"><div style="width:${pct}%"></div></div>` : ""}
+        </div>
+      `;
+    }).join("");
+  } catch {
+    $("dlCount").textContent = "";
+    $("dlBody").innerHTML = `<div class="view-sub">band3 offline.</div>`;
+  }
+}
+
+// Event bindings
+document.querySelectorAll("[data-view]").forEach((el) => {
+  el.onclick = () => { state.view = el.dataset.view; state.offset = 0; refreshView(); };
+});
+document.querySelectorAll("[data-filter]").forEach((el) => {
+  el.onclick = () => {
+    state.filter = el.dataset.filter;
+    document.querySelectorAll("[data-filter]").forEach((c) => c.classList.remove("active"));
+    el.classList.add("active");
+    saveNavState();
+    renderTracks();
+  };
+});
+$("localFilter").oninput = (e) => { state.localFilter = e.target.value; renderTracks(); };
+$("topRange").onchange = () => refreshView();
+$("scanBtn").onclick = () => scanAll("new");
+$("recheckBtn").onclick = () => scanAll("recheck");
+$("stopScanBtn").onclick = () => { state.stopScan = true; };
+$("closePreviewBtn").onclick = closePreview;
+$("rvSearchBtn").onclick = runManualRvSearch;
+$("rvQuery").onkeydown = (e) => { if (e.key === "Enter") runManualRvSearch(); };
+(function initRvPlatformToggle() {
+  const boxes = [$("rvShowOther"), $("libShowOther")].filter(Boolean);
+  if (!boxes.length) return;
+  try {
+    const saved = localStorage.getItem("slopband3_rv_show_other");
+    state.rvShowOther = saved === null ? true : saved !== "0";
+  } catch {
+    state.rvShowOther = true;
+  }
+  const sync = () => {
+    boxes.forEach((el) => {
+      el.checked = state.rvShowOther;
+      el.closest(".chip")?.classList.toggle("active", state.rvShowOther);
+    });
+  };
+  sync();
+  boxes.forEach((el) => {
+    el.onchange = () => {
+      state.rvShowOther = !!el.checked;
+      try { localStorage.setItem("slopband3_rv_show_other", state.rvShowOther ? "1" : "0"); } catch {}
+      sync();
+      if (state.view === "rvsearch") {
+        if ((state.rvSearchSongs || []).length) renderManualRvResults();
+      } else if (state.tracks.length && !["albums", "rvsearch"].includes(state.view)) {
+        renderTracks();
+      }
+    };
+  });
+})();
+
+$("authBtn").onclick = async () => {
+  if (state.status?.spotify_connected) {
+    await api("/api/auth/logout", { method: "POST", body: "{}" });
+    await loadStatus();
+    await loadPlaylists();
+    refreshView();
+    return;
+  }
+  try {
+    const res = await api("/api/auth/login");
+    location.href = res.url;
+  } catch (e) {
+    showAlert(e.message, "warn");
+    openSettingsModal();
+  }
+};
+
+function openSettingsModal() {
+  document.querySelectorAll('input[name="tierIconStyle"]').forEach((el) => {
+    el.checked = el.value === state.tierIconStyle;
+  });
+  document.querySelectorAll('input[name="tierDifficultyStyle"]').forEach((el) => {
+    el.checked = el.value === state.tierDifficultyStyle;
+  });
+  updateGdriveOauthUi();
+  $("settingsModal").classList.add("show");
+}
+$("settingsBtn").onclick = openSettingsModal;
+$("closeSettingsBtn").onclick = () => $("settingsModal").classList.remove("show");
+$("copyRedirectBtn").onclick = () => navigator.clipboard.writeText($("cfgRedirect").value);
+$("gdriveConnectBtn").onclick = async () => {
+  const btn = $("gdriveConnectBtn");
+  const out = $("gdriveTestResult");
+  btn.disabled = true;
+  out.style.color = "var(--muted)";
+  out.textContent = "Saving settings and opening Google sign-in...";
+  try {
+    await api("/api/config", {
+      method: "POST",
+      body: JSON.stringify(collectGdriveSettings()),
+    });
+    $("cfgGdriveApiKey").value = "";
+    $("cfgGdriveOauthClientSecret").value = "";
+    const res = await api("/api/gdrive/auth/start");
+    location.href = res.url;
+  } catch (e) {
+    out.style.color = "#fca5a5";
+    out.textContent = e.message || "Could not start Google sign-in.";
+    btn.disabled = false;
+  }
+};
+$("gdriveDisconnectBtn").onclick = async () => {
+  const btn = $("gdriveDisconnectBtn");
+  const out = $("gdriveTestResult");
+  btn.disabled = true;
+  out.style.color = "var(--muted)";
+  out.textContent = "Disconnecting...";
+  try {
+    await api("/api/gdrive/auth/disconnect", { method: "POST", body: "{}" });
+    await loadStatus();
+    out.style.color = "var(--muted)";
+    out.textContent = "Google account disconnected.";
+  } catch (e) {
+    out.style.color = "#fca5a5";
+    out.textContent = e.message || "Disconnect failed.";
+  } finally {
+    btn.disabled = false;
+  }
+};
+$("testGdriveBtn").onclick = async () => {
+  const out = $("gdriveTestResult");
+  const btn = $("testGdriveBtn");
+  btn.disabled = true;
+  out.style.color = "var(--muted)";
+  out.textContent = "Testing...";
+  try {
+    const res = await api("/api/gdrive/test", {
+      method: "POST",
+      body: JSON.stringify({
+        gdrive_api_key: $("cfgGdriveApiKey").value.trim(),
+        gdrive_folder_id: $("cfgGdriveFolderId").value.trim(),
+      }),
+    });
+    out.style.color = "#86efac";
+    out.textContent = `Connected · ${res.file_count} file(s) across ${res.folder_count} folder(s)`;
+  } catch (e) {
+    out.style.color = "#fca5a5";
+    out.textContent = e.message || "Connection failed.";
+  } finally {
+    btn.disabled = false;
+  }
+};
+$("refreshGdriveBtn").onclick = async () => {
+  const out = $("gdriveTestResult");
+  const btn = $("refreshGdriveBtn");
+  btn.disabled = true;
+  out.style.color = "var(--muted)";
+  out.textContent = "Re-indexing...";
+  try {
+    const res = await api("/api/gdrive/search", {
+      method: "POST",
+      body: JSON.stringify({
+        gdrive_api_key: $("cfgGdriveApiKey").value.trim(),
+        gdrive_folder_id: $("cfgGdriveFolderId").value.trim(),
+        query: "",
+        force: true,
+      }),
+    });
+    out.style.color = "#86efac";
+    out.textContent = `Re-indexed · ${res.file_count} file(s) across ${res.folder_count} folder(s)`;
+    if (state.tracks.length && !["albums", "rvsearch"].includes(state.view)) {
+      await hydrateGdriveMatches(state.tracks, false);
+      renderTracks();
+    }
+  } catch (e) {
+    out.style.color = "#fca5a5";
+    out.textContent = e.message || "Refresh failed.";
+  } finally {
+    btn.disabled = false;
+  }
+};
+async function searchGdriveIndex() {
+  const out = $("gdriveSearchResults");
+  const btn = $("gdriveSearchBtn");
+  const q = $("gdriveSearchInput").value.trim();
+  btn.disabled = true;
+  out.style.color = "var(--muted)";
+  out.textContent = "Searching...";
+  try {
+    const res = await api("/api/gdrive/search", {
+      method: "POST",
+      body: JSON.stringify({
+        gdrive_api_key: $("cfgGdriveApiKey").value.trim(),
+        gdrive_folder_id: $("cfgGdriveFolderId").value.trim(),
+        query: q,
+        force: false,
+      }),
+    });
+    if (!res.files || !res.files.length) {
+      out.textContent = `No matches among ${res.file_count} indexed file(s).`;
+      return;
+    }
+    const header = `<div style="margin-bottom:4px;color:var(--text)">${res.matched_count} match(es) of ${res.file_count} indexed file(s):</div>`;
+    out.innerHTML = header + res.files.map((f) =>
+      `<div style="padding:2px 0;border-bottom:1px solid var(--border)">${f.parent_name ? `<span style="color:var(--muted)">${esc(f.parent_name)}/</span>` : ""}${esc(f.name)}</div>`
+    ).join("");
+  } catch (e) {
+    out.style.color = "#fca5a5";
+    out.textContent = e.message || "Search failed.";
+  } finally {
+    btn.disabled = false;
+  }
+}
+$("gdriveSearchBtn").onclick = searchGdriveIndex;
+$("gdriveSearchInput").onkeydown = (e) => { if (e.key === "Enter") searchGdriveIndex(); };
+$("saveSettingsBtn").onclick = async () => {
+  await api("/api/config", {
+    method: "POST",
+    body: JSON.stringify({
+      spotify_client_id: $("cfgClientId").value.trim(),
+      band3_url: $("cfgBand3Url").value.trim(),
+      ...collectGdriveSettings(),
+    }),
+  });
+  $("cfgGdriveApiKey").value = "";
+  $("cfgGdriveOauthClientSecret").value = "";
+  const nextIconStyle = getSelectedTierIconStyle();
+  applyTierIconStyle(nextIconStyle);
+  try { localStorage.setItem(TIER_ICON_STYLE_KEY, nextIconStyle); } catch {}
+  const nextDiffStyle = getSelectedTierDifficultyStyle();
+  applyTierDifficultyStyle(nextDiffStyle);
+  try { localStorage.setItem(TIER_DIFFICULTY_STYLE_KEY, nextDiffStyle); } catch {}
+  $("settingsModal").classList.remove("show");
+  await loadStatus();
+  if (state.tracks.length && !["albums", "rvsearch"].includes(state.view)) {
+    await hydrateGdriveMatches(state.tracks, true);
+    renderTracks();
+  }
+  showAlert("Settings saved.", "ok");
+};
+$("clearCacheBtn").onclick = async () => {
+  await api("/api/rv/cache/clear", { method: "POST", body: "{}" });
+  state.matches = {};
+  _checkedVisiblePages.clear();
+  try { localStorage.removeItem(SCANNED_PAGES_KEY); } catch {}
+  await loadStatus();
+  renderTracks();
+  renderPagination();
+};
+
+$("downloadsBtn").onclick = () => { $("dlDrawer").classList.toggle("show"); pollDownloads(); };
+$("closeDlBtn").onclick = () => $("dlDrawer").classList.remove("show");
+
+(async function init() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("auth") === "ok") {
+    history.replaceState({}, "", "/");
+    showAlert("Connected to Spotify!", "ok");
+  } else if (qs.get("auth_error")) {
+    const err = qs.get("auth_error");
+    history.replaceState({}, "", "/");
+    showAlert(`Spotify sign-in failed: ${err}`, "err");
+  } else if (qs.get("gdrive") === "ok") {
+    history.replaceState({}, "", "/");
+    showAlert("Google account connected for Drive downloads!", "ok");
+  } else if (qs.get("gdrive_error")) {
+    const err = qs.get("gdrive_error");
+    history.replaceState({}, "", "/");
+    showAlert(`Google sign-in failed: ${err}`, "err");
+  }
+  restoreNavState();
+  await loadStatus();
+  await loadPlaylists();
+  await refreshView();
+  pollDownloads();
+  setInterval(pollDownloads, 2500);
+})();
+</script>
+</body>
+</html>

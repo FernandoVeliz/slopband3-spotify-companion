@@ -5,6 +5,9 @@ gdrive_tokens.json
 .env
 *.local.json
 
+# Local notes (kept local only)
+handoff.md
+
 # Local runtime caches and data
 rv_cache.json
 gdrive_cache.json

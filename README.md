@@ -12,8 +12,15 @@ A standalone, zero-dependency local web app (Python 3 stdlib + single-page HTML 
 - Includes a **RhythmVerse Search** tab for quick manual lookups.
 - Optional **Google Drive folder importer**: indexes a shared Drive folder, matches tracks by title/artist, and imports files into `songs/` via **Google account OAuth** (downloads as you, bypassing the public API-key quota) with an automatic copy-then-download fallback.
 
+## Prerequisites
+This repository only contains the companion app; it does **not** include `band3.exe` or the rest of slopband3.
+
+1. Download the slopband3 files/release from the official project repository: **https://github.com/idio-sync/slopband3**
+2. Set up and launch `band3.exe` with `http_enabled = true` in `band3.toml` (default port `21070`).
+3. Run this companion app alongside it. You can keep the `spotify_companion` folder next to `band3.exe` or anywhere else and point **Settings > band3 Local Server URL** at the running server.
+
 ## Quick start
-1. Make sure `band3.exe` is running with `http_enabled = true` in `band3.toml` (already enabled in yours, default port `21070`).
+1. Make sure `band3.exe` from [slopband3](https://github.com/idio-sync/slopband3) is running with `http_enabled = true` in `band3.toml` (default port `21070`).
 2. Double-click `start.bat` (or run `python server.py` in this folder).
 3. Your browser opens the companion app on port `21075`.
 
